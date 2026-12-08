@@ -1,6 +1,7 @@
 package com.fix.cornerradius;
 
 import android.content.Context;
+import android.graphics.Outline;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.os.SystemClock;
@@ -25,9 +26,9 @@ public class CornerRadiusHook implements IXposedHookLoadPackage {
     private static volatile boolean screenEnabled = true;
     private static volatile boolean recentsEnabled = true;
     private static volatile boolean paddingEnabled = true;
-    private static volatile float screenDp = 42f;
-    private static volatile float recentsDp = 36f;
-    private static volatile float paddingDp = 16f;
+    private static volatile float screenDp = 24f;
+    private static volatile float recentsDp = 20f;
+    private static volatile float paddingDp = 12f;
 
     private static final Set<Integer> screenIds = new HashSet<>();
     private static final Set<Integer> recentsIds = new HashSet<>();
@@ -178,6 +179,32 @@ public class CornerRadiusHook implements IXposedHookLoadPackage {
     }
 
     private static void hookLauncherClasses(ClassLoader cl) {
+
+        // 5. Universal Outline.setRoundRect hook for large Trebuchet containers (App Drawer, Home hold, Recents)
+        try {
+            XposedHelpers.findAndHookMethod(
+                Outline.class,
+                "setRoundRect",
+                int.class, int.class, int.class, int.class, float.class,
+                new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        reloadPrefs(false);
+                        if (!recentsEnabled) return;
+                        int w = (int) param.args[2] - (int) param.args[0];
+                        int h = (int) param.args[3] - (int) param.args[1];
+                        float cur = (float) param.args[4];
+                        if (w >= 300 && h >= 300 && cur > 0f) {
+                            float density = Resources.getSystem().getDisplayMetrics().density;
+                            param.args[4] = recentsDp * density;
+                        }
+                    }
+                }
+            );
+        } catch (Throwable t) {
+            XposedBridge.log("CornerRadiusHook Outline error: " + t);
+        }
+
         // 1. Themes.getDialogCornerRadius(Context) -> controls App Drawer sheet, long-press menu, and home screen hold
         try {
             Class<?> themes = XposedHelpers.findClassIfExists("com.android.launcher3.util.Themes", cl);
@@ -339,9 +366,9 @@ public class CornerRadiusHook implements IXposedHookLoadPackage {
         screenEnabled = prefs.getBoolean("screen_enabled", true);
         recentsEnabled = prefs.getBoolean("recents_enabled", true);
         paddingEnabled = prefs.getBoolean("padding_enabled", true);
-        screenDp = prefs.getFloat("screen_dp", 42f);
-        recentsDp = prefs.getFloat("recents_dp", 36f);
-        paddingDp = prefs.getFloat("padding_dp", 16f);
+        screenDp = prefs.getFloat("screen_dp", 24f);
+        recentsDp = prefs.getFloat("recents_dp", 20f);
+        paddingDp = prefs.getFloat("padding_dp", 12f);
     }
 
     private static void resolveExtraIds(Resources res, String pkg) {
