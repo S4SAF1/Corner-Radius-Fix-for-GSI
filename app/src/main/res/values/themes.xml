@@ -2,7 +2,7 @@
 <resources>
     <style name="Theme.CornerRadiusFix" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/oneui_blue</item>
-        <item name="colorOnPrimary">#FFFFFF</color>
+        <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">@color/oneui_blue_soft</item>
         <item name="colorOnPrimaryContainer">@color/oneui_blue</item>
         <item name="android:windowBackground">@color/oneui_bg</item>
