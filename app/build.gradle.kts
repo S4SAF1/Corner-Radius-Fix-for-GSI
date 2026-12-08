@@ -10,8 +10,8 @@ android {
         applicationId = "com.fix.cornerradius"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "3.0"
+        versionCode = 7
+        versionName = "7.0"
     }
 
     buildTypes {

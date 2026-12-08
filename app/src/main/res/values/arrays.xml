@@ -4,5 +4,6 @@
         <item>android</item>
         <item>com.android.systemui</item>
         <item>com.android.launcher3</item>
+        <item>org.lineageos.trebuchet</item>
     </string-array>
 </resources>

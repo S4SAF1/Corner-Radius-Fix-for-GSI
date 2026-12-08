@@ -23,6 +23,7 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_SCREEN_DP = "screen_dp";
     public static final String KEY_RECENTS_DP = "recents_dp";
     public static final String KEY_PADDING_DP = "padding_dp";
+    private static final String KEY_V7_RESET = "v7_migrated";
 
     private SharedPreferences prefs;
     private boolean worldReadableOk = true;
@@ -43,6 +44,15 @@ public class MainActivity extends AppCompatActivity {
         } catch (SecurityException e) {
             worldReadableOk = false;
             prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        }
+
+        if (!prefs.getBoolean(KEY_V7_RESET, false)) {
+            prefs.edit()
+                .putFloat(KEY_SCREEN_DP, 24f)
+                .putFloat(KEY_RECENTS_DP, 20f)
+                .putFloat(KEY_PADDING_DP, 12f)
+                .putBoolean(KEY_V7_RESET, true)
+                .apply();
         }
 
         cardPreview = findViewById(R.id.cardPreview);
@@ -73,11 +83,15 @@ public class MainActivity extends AppCompatActivity {
         switchRecents.setChecked(prefs.getBoolean(KEY_RECENTS_EN, true));
         switchPadding.setChecked(prefs.getBoolean(KEY_PADDING_EN, true));
 
-        sliderScreen.setValue(prefs.getFloat(KEY_SCREEN_DP, 42f));
-        sliderRecents.setValue(prefs.getFloat(KEY_RECENTS_DP, 36f));
-        sliderPadding.setValue(prefs.getFloat(KEY_PADDING_DP, 16f));
+        sliderScreen.setValue(clamp(prefs.getFloat(KEY_SCREEN_DP, 24f), 0f, 48f));
+        sliderRecents.setValue(clamp(prefs.getFloat(KEY_RECENTS_DP, 20f), 0f, 40f));
+        sliderPadding.setValue(clamp(prefs.getFloat(KEY_PADDING_DP, 12f), 0f, 32f));
 
         updateUiLabels();
+    }
+
+    private float clamp(float val, float min, float max) {
+        return Math.max(min, Math.min(max, Math.round(val)));
     }
 
     private void bindListeners() {
@@ -107,20 +121,22 @@ public class MainActivity extends AppCompatActivity {
             updateUiLabels();
         });
 
-        findViewById(R.id.chipDefault).setOnClickListener(v -> applyPreset(18f, 16f, 8f));
-        findViewById(R.id.chipRound).setOnClickListener(v -> applyPreset(32f, 28f, 12f));
-        findViewById(R.id.chipVeryRound).setOnClickListener(v -> applyPreset(42f, 36f, 16f));
-        findViewById(R.id.chipUltra).setOnClickListener(v -> applyPreset(54f, 44f, 22f));
+        findViewById(R.id.chipDefault).setOnClickListener(v -> applyPreset(0f, 0f, 4f));
+        findViewById(R.id.chipRound).setOnClickListener(v -> applyPreset(14f, 14f, 8f));
+        findViewById(R.id.chipVeryRound).setOnClickListener(v -> applyPreset(24f, 20f, 12f));
+        findViewById(R.id.chipUltra).setOnClickListener(v -> applyPreset(32f, 28f, 16f));
 
         MaterialButton btnRestartUi = findViewById(R.id.btnRestartUi);
         MaterialButton btnReboot = findViewById(R.id.btnReboot);
 
         btnRestartUi.setOnClickListener(v -> runRootCmd(
-            "killall com.android.systemui; killall com.android.launcher3",
+            "am force-stop com.android.launcher3 2>/dev/null; "
+            + "pkill -9 -f com.android.systemui 2>/dev/null || killall com.android.systemui 2>/dev/null; "
+            + "true",
             "Restarted SystemUI & Trebuchet"
         ));
         btnReboot.setOnClickListener(v -> runRootCmd(
-            "svc power reboot || reboot",
+            "svc power reboot || /system/bin/reboot || reboot",
             "Rebooting..."
         ));
     }
@@ -145,11 +161,11 @@ public class MainActivity extends AppCompatActivity {
         tvScreenValue.setText(switchScreen.isChecked() ? s + " dp" : "Disabled");
         tvRecentsValue.setText(switchRecents.isChecked() ? r + " dp" : "Disabled");
         tvPaddingValue.setText(switchPadding.isChecked() ? p + " dp" : "Disabled");
-        tvPreviewValues.setText("Screen: " + s + "dp  •  Recents: " + r + "dp  •  Pad: " + p + "dp");
+        tvPreviewValues.setText("Screen: " + s + "dp  •  Trebuchet/Recents: " + r + "dp  •  Pad: " + p + "dp");
 
         float radiusPx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP,
-            switchScreen.isChecked() ? s : 16f,
+            switchScreen.isChecked() ? s : 12f,
             getResources().getDisplayMetrics()
         );
         cardPreview.setRadius(radiusPx);
